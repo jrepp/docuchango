@@ -216,3 +216,22 @@ class TestCheck:
             encoding="utf-8",
         )
         assert _findings(root) == []
+
+
+def test_doc_type_folder_at_docs_root_is_scanned_once(tmp_path):
+    root = tmp_path / "docs-cms"
+    (root / "prd").mkdir(parents=True)
+    (root / "docs-project.yaml").write_text(
+        'version: "1"\nproject:\n  id: p\n  name: p\nstructure:\n  docs_roots: [prd]\n'
+        "  document_folders: [.]\n  doc_types:\n    prd:\n      schema: generic\n      folders: [.]\n"
+        "      naming_standard: kebab-case\n      require_frontmatter: false\n"
+        "      records:\n        types: {jny: journey, req: requirement, ac: criterion}\n"
+        "readability:\n  enabled: false\n",
+        encoding="utf-8",
+    )
+    _write(root, "run-state.md", GOOD)
+    validator = DocValidator(repo_root=root.parent, verbose=False)
+    validator.scan_documents()
+    assert len(validator.documents) == 1
+    validator.check_authoring_rules()
+    assert [e for d in validator.documents for e in d.errors if e.startswith("REC-")] == []

@@ -810,6 +810,9 @@ class DocValidator:
             for md_file in sorted(docs_dir.glob("*.md")):
                 if md_file.name in ["README.md", "docs-project.yaml"]:
                     continue
+                # A doc_types folder can be the docs root itself; scan each file once.
+                if md_file in self.file_to_doc:
+                    continue
                 doc = self._parse_document(md_file, "doc")
                 if doc:
                     self.documents.append(doc)
