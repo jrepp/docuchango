@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v1.21.0-rc.1 (2026-12-07)
+
+### Bug Fixes
+
+- **validate**: Scan a file once when a doc_types folder is the docs root
+  ([`e3fe716`](https://github.com/jrepp/docuchango/commit/e3fe716566d135f89a4cd2659ff07370ecba23ef))
+
+### Features
+
+- **validate**: Add semantic record, layout and pinned-link rules (REC-001..006, STR-001..003,
+  LNK-012)
+  ([`04b7e2a`](https://github.com/jrepp/docuchango/commit/04b7e2a0c77469b88c39eced0c80a2bc1644b42c))
+
+### Testing
+
+- **findings**: Add fixtures for REC-001..006, STR-001..003, LNK-012
+  ([`b305d3d`](https://github.com/jrepp/docuchango/commit/b305d3d20068c2104d24fa596d67bf2c3438b86d))
+
+
 ## v1.20.0 (2026-11-15)
 
 ### Chores

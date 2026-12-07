@@ -208,7 +208,7 @@ wheels = [
 
 [[package]]
 name = "docuchango"
-version = "1.20.0"
+version = "1.21.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
