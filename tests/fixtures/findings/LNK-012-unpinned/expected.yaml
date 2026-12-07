@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for LNK-012.
+messages:
+  - "names 'main', not a full 40-character commit SHA"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

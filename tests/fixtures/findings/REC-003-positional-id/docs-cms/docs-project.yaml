@@ -1,0 +1,25 @@
+version: "1"
+project:
+  id: fixture-project
+  name: Fixture
+structure:
+  document_folders: [prd]
+  doc_types:
+    prd:
+      schema: generic
+      folders: [prd]
+      naming_standard: kebab-case
+      require_frontmatter: false
+      records:
+        types: {jny: journey, req: requirement, ac: criterion}
+        registry: ids.yaml
+        legacy_pattern: "\\b(?:AC|R|J)[1-9]\\d*\\b"
+        criterion_links: [req, jny]
+        covered: [req, jny]
+      layout:
+        sections: [Problem, Journeys, Requirements, Acceptance Criteria, Measurements + Open Questions]
+        max_words: 200
+        max_figures: 1
+      pinned_links: {hosts: [github.com]}
+readability:
+  enabled: false

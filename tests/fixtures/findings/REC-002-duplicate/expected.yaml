@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-002.
+messages:
+  - "is defined 2 times"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1
