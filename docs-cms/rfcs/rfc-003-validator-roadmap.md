@@ -106,8 +106,34 @@ reported.
 | TRC-003 | Requirements Coverage table row with no covered, deferred or unresolved disposition | Implemented | report | `check_traceability`, `_check_traceability_group`, `_traceability_types`, `traceability.py`, `schemas.py` (`DocTypeConfig.check_traceability`) |
 | TRC-004 | Criterion or requirement not cited by a declared implementer of its source document | Implemented | report | `check_traceability`, `_check_traceability_group`, `_traceability_types`, `traceability.py`, `schemas.py` (`DocTypeConfig.check_traceability`) |
 | TRC-005 | Acceptance criterion with no `Requirement:` clause, or functional requirement no criterion names, in a document that defines criteria | Implemented | report | `check_traceability`, `_check_traceability_group`, `_traceability_types`, `traceability.py`, `schemas.py` (`DocTypeConfig.check_traceability`) |
+| REC-001 | Typed record ID (`<type>-<token>-<slug>`) whose token is not the document's area token, or a document with records and no token; opt-in via `structure.doc_types.<type>.records` | Implemented | report | `check_authoring_rules`, `_check_records`, `authoring.py`, `schemas.RecordRules` |
+| REC-002 | Record ID defined more than once in a project | Implemented | report | `check_authoring_rules`, `authoring.parse_records` |
+| REC-003 | Retired positional ID (`records.legacy_pattern`) in the body | Implemented | report | `_check_records` |
+| REC-004 | Record ID listed under `retired` in the record registry is defined again | Implemented | report | `_check_records`, `authoring.registry_retired` |
+| REC-005 | Criterion that cites none of a required record type, or cites a record the document does not define | Implemented | report | `_check_records` |
+| REC-006 | Record of a `covered` type that no criterion cites | Implemented | report | `_check_records` |
+| STR-001 | Required sections missing or out of order, opt-in via `structure.doc_types.<type>.layout` | Implemented | report | `_check_layout`, `authoring.section_problem` |
+| STR-002 | Visible words plus text in each figure's sibling SVG over `layout.max_words`, or a figure with no sibling SVG | Implemented | report | `_check_layout`, `authoring.visible_text`, `authoring.svg_words` |
+| STR-003 | More embedded figures than `layout.max_figures` | Implemented | report | `_check_layout` |
+| LNK-012 | Source link on a `pinned_links.hosts` host whose blob/tree/raw/commit ref is not a 40-character SHA | Implemented | report | `check_authoring_rules`, `authoring.pin_problem` |
 | BLD-001 | TypeScript config error | Implemented | report | `check_typescript_config` |
 | BLD-002 | Docusaurus build error | Implemented | report | `check_docusaurus_build` |
+
+**REC-001..006, STR-001..003, LNK-012 Authoring rules (shipped).** Requirement
+documents that use typed semantic IDs (`jny-run-steer`, `req-run-truthful-states`,
+`ac-run-cancel-race`) rather than positional FR/AC numbers need the same
+integrity checks TRC gives positional IDs, plus the area token that groups an
+ID under its document. `records` reads definitions from `<id>:` paragraphs and
+list items and from table rows whose first cell starts with an ID; the rest of
+the line or row is what the definition cites. The token comes from a frontmatter
+field, or from a registry file that maps document paths to tokens and lists
+retired IDs. `layout` checks section order (an `A + B` entry accepts one
+combined heading or two consecutive ones), a word ceiling that counts what a
+reader sees (link text, inline code, and each figure caption once) plus the
+text of each embedded image's sibling SVG, and a figure limit. SVGs with a DTD
+or entity declaration are refused. `pinned_links` requires a full commit SHA in
+source links on the listed hosts. All three are opt-in and report-only; the
+first adopter replaced a project-local audit script.
 
 **FM-007 `created` from git history (scope fix).** The timestamps fixer has
 added a missing `created` since before the registry existed, and it had no ID.

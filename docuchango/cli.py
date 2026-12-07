@@ -368,6 +368,8 @@ def validate(
     - Markdown formatting issues
     - Consistent ADR/RFC numbering
     - Requirement and acceptance-criterion traceability (opt-in TRC-001..TRC-005)
+    - Semantic record IDs, required sections, size limits and commit-pinned
+      source links (opt-in REC-001..006, STR-001..003, LNK-012)
     """
     from docuchango.fixes.code_blocks import fix_code_blocks
     from docuchango.fixes.cross_plugin_links import fix_cross_plugin_links
@@ -534,6 +536,7 @@ def validate(
         validator.check_ids()
         validator.check_numbering_gaps()
         validator.check_traceability()
+        validator.check_authoring_rules()
         validator.check_uuids()
         validator.check_code_blocks()
         validator.check_mdx_compilation()

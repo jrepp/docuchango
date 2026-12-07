@@ -73,6 +73,7 @@ except ImportError as e:
         sys.exit(2)
 
 
+from docuchango import authoring
 from docuchango.config_paths import is_within_path, resolve_config_path
 from docuchango.links import (
     LINK_PATTERN,
@@ -274,6 +275,9 @@ class DocValidator:
         # Load project configuration
         self.project_config_path: Path | None = None
         self.project_config = self._load_project_config()
+        # Resolved document folder -> (doc type config, owning context, scan_subfolders)
+        # for doc types that opt into authoring rules (REC/STR/LNK-012).
+        self._folder_rules: dict[Path, tuple[Any, Any, bool]] = {}
         self.project_configs = self._load_project_config_contexts()
         self._ownership_roots: list[tuple[Path, ProjectConfigContext]] | None = None
 
@@ -585,6 +589,11 @@ class DocValidator:
                             if not root_path:
                                 continue
                             for folder in folders:
+                                if cfg.records or cfg.layout or cfg.pinned_links:
+                                    folder_key = (
+                                        root_path / config.structure.folder_under_root(root_rel, folder)
+                                    ).resolve()
+                                    self._folder_rules[folder_key] = (cfg, context, scan_subfolders)
                                 entries.append(
                                     (
                                         cfg.frontmatter_schema,
@@ -2098,6 +2107,164 @@ class DocValidator:
 
         if gaps_found == 0:
             self.log("   ✓ No numbering gaps found")
+
+    # ------------------------------------------------------------ authoring rules
+
+    def _rules_for(self, doc: Document) -> tuple[Any, Any] | None:
+        """The doc type config with authoring rules that governs this document, if any."""
+        path = doc.file_path.resolve()
+        for folder, (cfg, context, subfolders) in self._folder_rules.items():
+            if path.parent == folder or (subfolders and is_within_path(path, folder)):
+                return cfg, context
+        return None
+
+    @staticmethod
+    def _frontmatter_value(content: str, key: str) -> str | None:
+        match = re.match(r"^---\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", content, re.DOTALL)
+        if not match:
+            return None
+        try:
+            data = yaml.safe_load(match.group(1)) or {}
+        except yaml.YAMLError:
+            return None
+        value = data.get(key) if isinstance(data, dict) else None
+        return str(value) if value not in (None, "") else None
+
+    def check_authoring_rules(self):
+        """Opt-in record, layout and pinned-link rules (REC-001..006, STR-001..003, LNK-012).
+
+        Configured per document type with `records`, `layout` and `pinned_links`.
+        See :mod:`docuchango.authoring`. Report only.
+        """
+        self.log("\n🧩 Checking authoring rules...")
+        governed = [(doc, rules) for doc in self.documents if (rules := self._rules_for(doc))]
+        if not governed:
+            self.log("   ⊘ No document type opts into authoring rules")
+            return
+        findings = 0
+
+        def report(doc: Document, message: str) -> None:
+            nonlocal findings
+            doc.errors.append(message)
+            self.log(f"   ✗ {doc.file_path.name}: {message}")
+            findings += 1
+
+        owners: dict[tuple[Path, str], list[tuple[Document, int]]] = {}
+        registry_cache: dict[Path, tuple[dict[str, str], set[str]]] = {}
+        for doc, (cfg, context) in governed:
+            try:
+                content = doc.get_content()
+                lines = self._mask_code(content, strip_frontmatter=True)
+            except Exception as e:
+                self.errors.append(f"Error reading {doc.file_path} for authoring rules: {e}")
+                continue
+            if cfg.records:
+                self._check_records(doc, content, lines, cfg.records, context, registry_cache, owners, report)
+            if cfg.layout:
+                raw = content.split("\n")
+                span = frontmatter_span(raw)
+                self._check_layout(doc, lines, [""] * span + raw[span:], cfg.layout, report)
+            if cfg.pinned_links:
+                for number, target in authoring.link_targets(lines):
+                    problem = authoring.pin_problem(target, cfg.pinned_links.hosts)
+                    if problem:
+                        report(doc, f"LNK-012: Line {number}: source link {problem}: {target}")
+        for (_, rid), places in sorted(owners.items(), key=lambda item: item[0][1]):
+            if len(places) > 1:
+                where = ", ".join(f"{d.file_path.name}:{n}" for d, n in places)
+                for doc, number in places:
+                    report(doc, f"REC-002: Line {number}: record '{rid}' is defined {len(places)} times ({where})")
+        self.log("   ✓ No authoring findings" if findings == 0 else f"   ✗ Found {findings} authoring finding(s)")
+
+    def _check_records(self, doc, content, lines, rules, context, registry_cache, owners, report) -> None:
+        tokens: dict[str, str] = {}
+        retired: set[str] = set()
+        registry_dir = context.base_dir
+        if rules.registry:
+            registry_path = (context.base_dir / rules.registry).resolve()
+            registry_dir = registry_path.parent
+            if registry_path not in registry_cache:
+                try:
+                    registry_cache[registry_path] = (
+                        authoring.registry_tokens(registry_path),
+                        authoring.registry_retired(registry_path),
+                    )
+                except (OSError, yaml.YAMLError) as e:
+                    self.errors.append(f"REC-001: cannot read record registry {registry_path}: {e}")
+                    registry_cache[registry_path] = ({}, set())
+            tokens, retired = registry_cache[registry_path]
+        token = self._frontmatter_value(content, rules.token_field) if rules.token_field else None
+        if token is None:
+            try:
+                rel = doc.file_path.resolve().relative_to(registry_dir).as_posix()
+            except ValueError:
+                rel = ""
+            token = tokens.get(rel)
+        trace = authoring.parse_records(lines, list(rules.types), rules.legacy_pattern)
+        for number, text in trace.legacy:
+            report(doc, f"REC-003: Line {number}: positional ID '{text}' is retired; use the semantic record ID")
+        if token is None and trace.records:
+            report(
+                doc,
+                "REC-001: no area token: set frontmatter "
+                f"'{rules.token_field}' or list this document in the record registry",
+            )
+        criteria = [t for t, role in rules.types.items() if role == "criterion"]
+        cited: set[str] = set()
+        for rid, defs in trace.records.items():
+            for record in defs:
+                owners.setdefault((context.path, rid), []).append((doc, record.line))
+                if token is not None and not rid.startswith(f"{record.type}-{token}-"):
+                    report(doc, f"REC-001: Line {record.line}: '{rid}' must use this document's area token '{token}'")
+                if rid in retired:
+                    report(
+                        doc,
+                        f"REC-004: Line {record.line}: '{rid}' is retired in the record registry and cannot be reused",
+                    )
+                if record.type in criteria:
+                    cited.update(record.cites)
+                    for needed in rules.criterion_links:
+                        if not any(c.startswith(f"{needed}-") for c in record.cites):
+                            report(doc, f"REC-005: Line {record.line}: criterion '{rid}' cites no '{needed}-' record")
+                    for c in record.cites:
+                        if c not in trace.records:
+                            report(
+                                doc,
+                                f"REC-005: Line {record.line}: criterion '{rid}' cites '{c}', which this document does not define",
+                            )
+        if criteria and trace.records:
+            for rid, defs in trace.records.items():
+                if defs[0].type in rules.covered and rid not in cited:
+                    report(doc, f"REC-006: Line {defs[0].line}: '{rid}' is not cited by any criterion")
+
+    def _check_layout(self, doc, lines, visible_lines, rules, report) -> None:
+        """Sections and figures come from masked lines; words count what a reader sees, inline code included."""
+        if rules.exempt_pattern and any(re.search(rules.exempt_pattern, line) for line in lines):
+            return
+        if rules.sections:
+            found = [title for _, title in authoring.headings(lines, rules.section_level)]
+            problem = authoring.section_problem(found, rules.sections)
+            if problem:
+                report(doc, f"STR-001: {problem}")
+        figures = authoring.images(lines)
+        if rules.max_figures is not None and len(figures) > rules.max_figures:
+            report(doc, f"STR-003: {len(figures)} embedded figures; the limit is {rules.max_figures}")
+        if rules.max_words is not None:
+            words = authoring.word_count(authoring.visible_text(visible_lines))
+            if rules.count_figure_text:
+                for number, target in figures:
+                    if "://" in target:
+                        continue
+                    svg = authoring.sibling_svg((doc.file_path.parent / target.split("#")[0]).resolve())
+                    if not svg.is_file():
+                        report(doc, f"STR-002: Line {number}: no sibling SVG {svg.name} to count figure text")
+                        continue
+                    try:
+                        words += authoring.svg_words(svg)
+                    except (OSError, ValueError, SyntaxError) as e:
+                        report(doc, f"STR-002: Line {number}: cannot count figure text in {svg.name}: {e}")
+            if words > rules.max_words:
+                report(doc, f"STR-002: {words} words including figure text; the limit is {rules.max_words}")
 
     @staticmethod
     def _traceability_types(context: ProjectConfigContext) -> set[str]:
