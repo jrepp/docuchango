@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-003.
+messages:
+  - "positional ID 'AC1' is retired"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

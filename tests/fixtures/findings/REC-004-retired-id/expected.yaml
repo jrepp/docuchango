@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-004.
+messages:
+  - "is retired in the record registry"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

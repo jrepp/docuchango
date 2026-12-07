@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-006.
+messages:
+  - "'req-run-origin' is not cited by any criterion"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

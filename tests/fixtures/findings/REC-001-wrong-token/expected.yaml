@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-001.
+messages:
+  - "must use this document's area token 'run'"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

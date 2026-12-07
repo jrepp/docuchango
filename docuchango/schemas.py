@@ -41,6 +41,71 @@ except PackageNotFoundError:
     CURRENT_DOCUCHANGO_VERSION = "0.0.0.dev0"
 
 
+class RecordRules(BaseModel):
+    """Typed semantic record IDs inside a document body (REC-001..REC-006)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    types: dict[str, Literal["journey", "requirement", "criterion", "clause", "other"]] = Field(
+        description="Record type prefix -> role, e.g. {jny: journey, req: requirement, ac: criterion}",
+    )
+    token_field: str | None = Field(
+        default="area",
+        description="Frontmatter field that holds the document's area token. The registry is used when it is absent.",
+    )
+    registry: str | None = Field(
+        default=None,
+        description=(
+            "YAML file (relative to docs-project.yaml) with areas: {name: {token, prd: <path>}} and an "
+            "optional retired: [ids] list. Paths are relative to the registry file."
+        ),
+    )
+    legacy_pattern: str | None = Field(
+        default=None,
+        description="Regex for retired positional IDs that must not appear in the body (REC-003), e.g. \\b(?:AC|R|J)[1-9]\\d*\\b",
+    )
+    criterion_links: list[str] = Field(
+        default_factory=list,
+        description="Record type prefixes that every criterion definition must cite at least once (REC-005).",
+    )
+    covered: list[str] = Field(
+        default_factory=list,
+        description="Record type prefixes that must be cited by at least one criterion in the same document (REC-006).",
+    )
+
+
+class LayoutRules(BaseModel):
+    """Required sections and size limits (STR-001..STR-003)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sections: list[str] = Field(
+        default_factory=list,
+        description="Required section titles in order. 'A + B' also accepts one heading 'A and B'.",
+    )
+    section_level: int = Field(default=3, ge=1, le=6, description="Heading level of the required sections.")
+    max_words: int | None = Field(
+        default=None,
+        description="Word ceiling for visible prose plus text in each embedded figure's sibling SVG.",
+    )
+    max_figures: int | None = Field(default=None, description="Maximum embedded images.")
+    count_figure_text: bool = Field(
+        default=True, description="Count <text> in the sibling SVG of each embedded image toward max_words."
+    )
+    exempt_pattern: str | None = Field(
+        default=None,
+        description="Regex; a document with a body line that matches is exempt from STR-001..003 (e.g. a redirect stub).",
+    )
+
+
+class PinnedLinkRules(BaseModel):
+    """Source links that must name a full commit SHA (LNK-012)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hosts: list[str] = Field(description="Hosts whose blob/tree/raw links must use a 40-character SHA.")
+
+
 class DocTypeConfig(BaseModel):
     """Configuration for a single document type in docs-project.yaml.
 
@@ -99,6 +164,9 @@ class DocTypeConfig(BaseModel):
             "document may define IDs; opt in the PRD/FRD and RFC types together. Defaults to false."
         ),
     )
+    records: RecordRules | None = Field(default=None, description="Opt-in typed record ID rules (REC-001..006)")
+    layout: LayoutRules | None = Field(default=None, description="Opt-in section and size rules (STR-001..003)")
+    pinned_links: PinnedLinkRules | None = Field(default=None, description="Opt-in commit-pinned links (LNK-012)")
     model_config = ConfigDict(populate_by_name=True)
 
     frontmatter_schema: Literal["adr", "rfc", "memo", "prd", "generic"] = Field(

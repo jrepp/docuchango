@@ -445,6 +445,58 @@ criterion or `implements` entry exists, then write it; the validator does not
 invent one. `NFR-n` is subject to TRC-004 but not to TRC-005: a non-functional
 requirement may be verified by measurement without a scenario.
 
+## Authoring rules
+
+Opt-in per document type. All findings are report-only.
+
+```yaml
+structure:
+  doc_types:
+    prd:
+      schema: generic
+      folders: [rfcs]
+      records:                       # REC-001..006
+        types: {jny: journey, req: requirement, ac: criterion}
+        token_field: area            # frontmatter field with the area token
+        registry: ids.yaml           # areas: {run: {token: run, prd: rfcs/run.md}}; retired: [...]
+        legacy_pattern: "\\b(?:AC|R|J)[1-9]\\d*\\b"
+        criterion_links: [req, jny]
+        covered: [req, jny]
+      layout:                        # STR-001..003
+        sections: [Problem, Grounding, Acceptance Criteria, Measurements + Open Questions]
+        section_level: 3
+        max_words: 1500
+        max_figures: 2
+        exempt_pattern: "^Status: Consolidated into "
+      pinned_links:                  # LNK-012
+        hosts: [github.com]
+```
+
+A record is defined by a paragraph or list item that starts with `<id>:`, or by
+a table row whose first cell starts with the ID. The rest of that line or row is
+what the definition cites, so a trace row reads
+`| ac-run-cancel-race / req-run-truthful-states | jny-run-steer-active | ... |`.
+IDs in code are ignored.
+
+| ID | Finding |
+| --- | --- |
+| REC-001 | ID token is not the document's area token, or no token is set |
+| REC-002 | ID defined more than once in the project |
+| REC-003 | Retired positional ID in the body |
+| REC-004 | ID listed as retired in the registry is defined again |
+| REC-005 | Criterion cites no record of a required type, or cites an undefined record |
+| REC-006 | Journey or requirement that no criterion cites |
+| STR-001 | Required sections missing or out of order |
+| STR-002 | Over the word ceiling, counting sibling SVG text; or a figure with no sibling SVG |
+| STR-003 | Over the figure limit |
+| LNK-012 | Source link that does not name a 40-character commit SHA |
+
+**Left to you**
+
+Rename or add the record, citation or section; the validator never invents one.
+Word counts follow what a reader sees: link text but not URLs, inline code, and
+each figure caption once.
+
 ## Index files
 
 When `indexes` are configured, an index file is checked for:

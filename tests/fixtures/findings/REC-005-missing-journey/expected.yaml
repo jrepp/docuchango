@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for REC-005.
+messages:
+  - "cites no 'jny-' record"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

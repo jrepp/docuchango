@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for STR-003.
+messages:
+  - "2 embedded figures; the limit is 1"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

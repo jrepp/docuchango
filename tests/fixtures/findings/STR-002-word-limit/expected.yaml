@@ -1,0 +1,6 @@
+summary: Authoring rule fixture for STR-002.
+messages:
+  - "words including figure text; the limit is 200"
+fixed: false
+dry_run_exit_code: 1
+exit_code: 1

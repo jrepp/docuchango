@@ -1,0 +1,3 @@
+areas:
+  run: {token: run, prd: prd/run-state.md}
+retired: [ac-run-old-name]
