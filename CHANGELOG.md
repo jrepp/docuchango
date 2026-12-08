@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v1.21.0-rc.2 (2026-12-08)
+
+### Bug Fixes
+
+- **links**: Recognize /user-guide/ and /plans/ Docusaurus plugin routes
+  ([`a4e82b0`](https://github.com/jrepp/docuchango/commit/a4e82b0672490a3b3cb36dd7ec89e72b89661fcb))
+
+
 ## v1.21.0-rc.1 (2026-12-07)
 
 ### Bug Fixes
