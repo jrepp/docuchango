@@ -990,6 +990,17 @@ One of two documents named `setup.md`.
         assert "scanned documents are named" not in flat
         assert rfc.read_text() == before
 
+    def test_user_guide_and_plans_plugin_routes_are_valid(self, tmp_path):
+        root, _ = self._repo(
+            tmp_path,
+            "See [Roles](/user-guide/roles-and-group-mapping) and [Roadmap](/plans/auth-configuration-roadmap).",
+        )
+
+        result = self._run(root, "--dry-run")
+
+        assert result.exit_code == 0, result.output
+        assert "LNK-001" not in result.output
+
 
 class TestLnk011EndToEnd:
     """LNK-011 through the real ``validate`` command.

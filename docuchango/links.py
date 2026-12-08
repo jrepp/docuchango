@@ -80,8 +80,9 @@ def classify_link(target: str, source_path: Path) -> LinkType:
     if target.startswith("/prism-data-layer/"):
         # Docusaurus cross-plugin links (e.g., /prism-data-layer/netflix/scale)
         return LinkType.DOCUSAURUS_PLUGIN
-    if target.startswith(("/adr/", "/rfc/", "/memos/", "/docs/", "/netflix/")):
-        # Docusaurus plugin routes (e.g., /adr/ADR-046, /rfc/RFC-001, /memos/MEMO-003)
+    if target.startswith(("/adr/", "/rfc/", "/memos/", "/docs/", "/netflix/", "/user-guide/", "/plans/")):
+        # Docusaurus plugin routes (e.g., /adr/ADR-046, /rfc/RFC-001, /memos/MEMO-003,
+        # /user-guide/roles-and-group-mapping, /plans/auth-configuration-roadmap)
         return LinkType.DOCUSAURUS_PLUGIN
     if "adr/" in target or (target.startswith("./") and "docs/adr" in str(source_path)):
         return LinkType.INTERNAL_ADR
