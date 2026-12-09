@@ -251,6 +251,4 @@ def test_document_index_recognizes_backticked_link_labels_and_ignores_code_spans
         validator = DocValidator(repo_root, verbose=False)
         validator.check_document_indexes()
 
-        assert validator.errors == [
-            "Document index 'Repository Layout Index' is missing target: operations/README.md"
-        ]
+        assert validator.errors == ["Document index 'Repository Layout Index' is missing target: operations/README.md"]
