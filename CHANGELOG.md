@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v1.21.0-rc.3 (2026-12-09)
+
+### Bug Fixes
+
+- **validate**: Address PR review feedback on nested lanes, generic schema, and code masking
+  ([`6255c17`](https://github.com/jrepp/docuchango/commit/6255c17ebc0dd03a6e04d9327683b4f285546a79))
+
+- **validate**: Respect require_frontmatter: false in fixer and backticked index links
+  ([`fcd73cc`](https://github.com/jrepp/docuchango/commit/fcd73cc6caec4e1bfc7b58acedfe9a07fda9e725))
+
+### Code Style
+
+- Apply ruff formatting to test_document_indexes.py
+  ([`c04a498`](https://github.com/jrepp/docuchango/commit/c04a4987912601668f2d01cb137f6ac506c2a549))
+
+
 ## v1.21.0-rc.2 (2026-12-08)
 
 ### Bug Fixes
