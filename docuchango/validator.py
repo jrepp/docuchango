@@ -1276,7 +1276,7 @@ class DocValidator:
         """Extract Markdown file links and resolve them to absolute paths."""
         links: dict[Path, tuple[int, str]] = {}
         in_code_fence = False
-        link_pattern = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+        token_pattern = re.compile(r"\[([^\]]+)\]\(([^)]+)\)|`[^`]+`")
 
         for line_num, line in enumerate(content.splitlines(), start=1):
             if line.startswith("```"):
@@ -1285,8 +1285,9 @@ class DocValidator:
             if in_code_fence:
                 continue
 
-            line_without_code = re.sub(r"`[^`]+`", "", line)
-            for match in link_pattern.finditer(line_without_code):
+            for match in token_pattern.finditer(line):
+                if match.group(2) is None:
+                    continue
                 target = self._link_path_target(match.group(2))
                 if re.match(r"^[a-z][a-z0-9+.-]*:", target):
                     continue

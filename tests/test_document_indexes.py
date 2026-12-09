@@ -207,3 +207,50 @@ def test_document_index_accepts_extensionless_links_with_query_and_anchor():
         validator.check_document_indexes()
 
         assert validator.errors == []
+
+
+def test_document_index_recognizes_backticked_link_labels_and_ignores_code_spans():
+    """Backticked link labels like [`architecture/`](architecture/README.md) must match targets,
+    while Markdown-like links wrapped inside inline code spans must still be ignored.
+    """
+    with tempfile.TemporaryDirectory() as tmpdir:
+        repo_root = Path(tmpdir)
+        arch = repo_root / "architecture"
+        ops = repo_root / "operations"
+        arch.mkdir()
+        ops.mkdir()
+
+        (arch / "README.md").write_text("# Architecture\n")
+        (ops / "README.md").write_text("# Operations\n")
+        (repo_root / "README.md").write_text(
+            """# Layout
+
+| Path | Contents |
+| --- | --- |
+| [`architecture/`](architecture/README.md) | Architecture docs |
+| `ignored [operations](operations/README.md)` | Inline code, not a real link |
+"""
+        )
+
+        write_config(
+            repo_root,
+            {
+                "project": {"id": "index-project", "name": "Index Project"},
+                "indexes": [
+                    {
+                        "name": "Repository Layout Index",
+                        "path": "README.md",
+                        "targets": ["*/README.md"],
+                        "require_all_targets": True,
+                        "require_entries": True,
+                    }
+                ],
+            },
+        )
+
+        validator = DocValidator(repo_root, verbose=False)
+        validator.check_document_indexes()
+
+        assert validator.errors == [
+            "Document index 'Repository Layout Index' is missing target: operations/README.md"
+        ]

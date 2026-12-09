@@ -1091,3 +1091,42 @@ class TestCliBootstrap:
         output_file = tmp_path / "guide.md"
         result = runner.invoke(bootstrap, ["--output", str(output_file)])
         assert result.exit_code in [0, 1]
+
+
+def test_validate_respects_require_frontmatter_false(tmp_path: Path):
+    """Plain-Markdown doc_types with require_frontmatter: false must not get frontmatter injected."""
+    arch = tmp_path / "architecture"
+    arch.mkdir()
+    doc = arch / "platform-design.md"
+    original = "# Platform Design\n\nPlain Markdown without frontmatter.\n"
+    doc.write_text(original, encoding="utf-8")
+    readme = arch / "README.md"
+    readme.write_text("# Architecture\n\nSee [design](platform-design.md).\n", encoding="utf-8")
+    (tmp_path / "docs-project.yaml").write_text(
+        """version: "1"
+project:
+  id: plain-docs
+  name: Plain Docs
+structure:
+  doc_types:
+    architecture:
+      schema: generic
+      folders:
+        - architecture
+      naming_standard: kebab-case
+      require_frontmatter: false
+readability:
+  enabled: false
+""",
+        encoding="utf-8",
+    )
+
+    runner = CliRunner()
+    dry = runner.invoke(validate, ["--repo-root", str(tmp_path), "--dry-run", "--skip-build"])
+    assert dry.exit_code == 0, dry.output
+    assert "Added generic frontmatter" not in dry.output
+
+    live = runner.invoke(validate, ["--repo-root", str(tmp_path), "--skip-build"])
+    assert live.exit_code == 0, live.output
+    assert doc.read_text(encoding="utf-8") == original
+    assert not readme.read_text(encoding="utf-8").startswith("---")
