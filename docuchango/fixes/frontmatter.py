@@ -631,7 +631,11 @@ def _fix_tags_metadata(metadata: dict[str, Any]) -> list[str]:
 
 
 def fix_frontmatter_metadata(
-    file_path: Path, dry_run: bool = False, schema: str | None = None, project_id: str | None = None
+    file_path: Path,
+    dry_run: bool = False,
+    schema: str | None = None,
+    project_id: str | None = None,
+    require_frontmatter: bool = True,
 ) -> tuple[bool, list[str]]:
     """Apply frontmatter metadata fixes with a single parse/write pass.
 
@@ -680,6 +684,10 @@ def fix_frontmatter_metadata(
     rewrite_only = bom_removed or bool(crlf_findings) or bool(blank_runs)
 
     if not post.metadata:
+        if not require_frontmatter and resolve_doc_type(file_path, schema) == "generic":
+            if rewrite_only and not dry_run:
+                write_text(file_path, content)
+            return rewrite_only, (messages if rewrite_only else [])
         changed, message = add_missing_frontmatter(
             file_path, dry_run=dry_run, schema=schema, project_id=project_id, content=content
         )

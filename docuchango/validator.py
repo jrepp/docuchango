@@ -678,6 +678,7 @@ class DocValidator:
         require_frontmatter: bool,
         scan_subfolders: bool = False,
         check_traceability: bool | None = None,
+        claimed_files: set[Path] | None = None,
     ):
         """Scan a specific document folder for markdown files"""
         if not folder_path.exists():
@@ -689,6 +690,9 @@ class DocValidator:
         for md_file in sorted(folder_path.rglob("*.md")):
             # Skip README and index files (landing pages)
             if md_file.name in ["README.md", "index.md"]:
+                continue
+
+            if claimed_files is not None and md_file in claimed_files:
                 continue
 
             # By default, only top-level files in the document folder are
@@ -707,6 +711,9 @@ class DocValidator:
             if enforce_filename_pattern and not is_top_level and not scan_subfolders:
                 self.log(f"   ⊘ {md_file.relative_to(folder_path)}: nested support file, skipping")
                 continue
+
+            if claimed_files is not None:
+                claimed_files.add(md_file)
 
             match = pattern.match(md_file.name)
             if enforce_filename_pattern and not match:
@@ -752,6 +759,11 @@ class DocValidator:
         if not entries:
             self.log("   ⊘ No configured scan entries found", force=True)
 
+        # Scan deeper configured folders first so a nested doc_types lane
+        # takes precedence over a recursive parent lane, matching CLI discovery.
+        entries = sorted(entries, key=lambda e: len((e[5] / e[1]).resolve().parts), reverse=True)
+        claimed_files: set[Path] = set()
+
         for (
             doc_type,
             folder_name,
@@ -786,6 +798,7 @@ class DocValidator:
                 require_frontmatter,
                 scan_subfolders,
                 check_traceability,
+                claimed_files=claimed_files,
             )
 
         # Scan general docs markdown files at each configured docs root.
@@ -1275,18 +1288,10 @@ class DocValidator:
     def _extract_markdown_file_links(self, content: str, source_path: Path) -> dict[Path, tuple[int, str]]:
         """Extract Markdown file links and resolve them to absolute paths."""
         links: dict[Path, tuple[int, str]] = {}
-        in_code_fence = False
         link_pattern = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
-        for line_num, line in enumerate(content.splitlines(), start=1):
-            if line.startswith("```"):
-                in_code_fence = not in_code_fence
-                continue
-            if in_code_fence:
-                continue
-
-            line_without_code = re.sub(r"`[^`]+`", "", line)
-            for match in link_pattern.finditer(line_without_code):
+        for line_num, line in enumerate(self._mask_code(content), start=1):
+            for match in link_pattern.finditer(line):
                 target = self._link_path_target(match.group(2))
                 if re.match(r"^[a-z][a-z0-9+.-]*:", target):
                     continue
