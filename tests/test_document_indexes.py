@@ -211,23 +211,32 @@ def test_document_index_accepts_extensionless_links_with_query_and_anchor():
 
 def test_document_index_recognizes_backticked_link_labels_and_ignores_code_spans():
     """Backticked link labels like [`architecture/`](architecture/README.md) must match targets,
-    while Markdown-like links wrapped inside inline code spans must still be ignored.
+    including labels containing brackets or link syntax inside code spans, while Markdown-like
+    links wrapped inside inline code spans must still be ignored.
     """
     with tempfile.TemporaryDirectory() as tmpdir:
         repo_root = Path(tmpdir)
         arch = repo_root / "architecture"
         ops = repo_root / "operations"
+        releases = repo_root / "releases"
+        guides = repo_root / "guides"
         arch.mkdir()
         ops.mkdir()
+        releases.mkdir()
+        guides.mkdir()
 
         (arch / "README.md").write_text("# Architecture\n")
         (ops / "README.md").write_text("# Operations\n")
+        (releases / "README.md").write_text("# Releases\n")
+        (guides / "README.md").write_text("# Guides\n")
         (repo_root / "README.md").write_text(
             """# Layout
 
 | Path | Contents |
 | --- | --- |
 | [`architecture/`](architecture/README.md) | Architecture docs |
+| [See `[example](operations/README.md)`](releases/README.md) | Nested link syntax in code span |
+| [Read `items[0]`](guides/README.md) | Brackets in code span |
 | `ignored [operations](operations/README.md)` | Inline code, not a real link |
 """
         )

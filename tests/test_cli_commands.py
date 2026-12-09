@@ -1130,3 +1130,91 @@ readability:
     assert live.exit_code == 0, live.output
     assert doc.read_text(encoding="utf-8") == original
     assert not readme.read_text(encoding="utf-8").startswith("---")
+
+
+def test_validate_nested_plain_lane_overrides_recursive_parent(tmp_path: Path):
+    """A nested generic lane with require_frontmatter: false must win over a recursive parent lane."""
+    arch = tmp_path / "architecture"
+    notes = arch / "notes"
+    notes.mkdir(parents=True)
+    parent_doc = arch / "platform-design.md"
+    parent_doc.write_text(
+        """---
+title: Platform Design
+created: 2026-12-09
+tags: []
+project_id: nested-docs
+doc_uuid: 11111111-1111-4111-8111-111111111111
+---
+
+# Platform Design
+""",
+        encoding="utf-8",
+    )
+    plain_note = notes / "scratch-pad.md"
+    original_note = "# Scratch Pad\n\nPlain Markdown note without frontmatter.\n"
+    plain_note.write_text(original_note, encoding="utf-8")
+    (tmp_path / "docs-project.yaml").write_text(
+        """version: "1"
+project:
+  id: nested-docs
+  name: Nested Docs
+structure:
+  doc_types:
+    architecture:
+      schema: generic
+      folders:
+        - architecture
+      naming_standard: kebab-case
+      scan_subfolders: true
+      require_frontmatter: true
+    notes:
+      schema: generic
+      folders:
+        - architecture/notes
+      naming_standard: kebab-case
+      require_frontmatter: false
+readability:
+  enabled: false
+""",
+        encoding="utf-8",
+    )
+
+    runner = CliRunner()
+    dry = runner.invoke(validate, ["--repo-root", str(tmp_path), "--dry-run", "--skip-build"])
+    assert dry.exit_code == 0, dry.output
+    assert "Added generic frontmatter" not in dry.output
+
+    live = runner.invoke(validate, ["--repo-root", str(tmp_path), "--skip-build"])
+    assert live.exit_code == 0, live.output
+    assert plain_note.read_text(encoding="utf-8") == original_note
+
+
+def test_validate_still_fixes_missing_frontmatter_for_non_generic_schema(tmp_path: Path):
+    """Structured schemas (adr/rfc/memo/prd) still require frontmatter even if require_frontmatter: false."""
+    adr_dir = tmp_path / "adr"
+    adr_dir.mkdir()
+    adr_doc = adr_dir / "adr-001-use-vault.md"
+    adr_doc.write_text("# Use Vault\n\nDecision body.\n", encoding="utf-8")
+    (tmp_path / "docs-project.yaml").write_text(
+        """version: "1"
+project:
+  id: adr-docs
+  name: ADR Docs
+structure:
+  doc_types:
+    adr:
+      schema: adr
+      folders:
+        - adr
+      require_frontmatter: false
+readability:
+  enabled: false
+""",
+        encoding="utf-8",
+    )
+
+    runner = CliRunner()
+    live = runner.invoke(validate, ["--repo-root", str(tmp_path), "--skip-build"])
+    assert live.exit_code == 0, live.output
+    assert adr_doc.read_text(encoding="utf-8").startswith("---\n")

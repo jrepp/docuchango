@@ -684,7 +684,7 @@ def fix_frontmatter_metadata(
     rewrite_only = bom_removed or bool(crlf_findings) or bool(blank_runs)
 
     if not post.metadata:
-        if not require_frontmatter:
+        if not require_frontmatter and resolve_doc_type(file_path, schema) == "generic":
             if rewrite_only and not dry_run:
                 write_text(file_path, content)
             return rewrite_only, (messages if rewrite_only else [])
