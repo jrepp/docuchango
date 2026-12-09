@@ -98,6 +98,7 @@ reported.
 | FMT-010 | CRLF or mixed line endings | Implemented | fix | `check_formatting`, `text_io.py` (`find_carriage_returns`, `carriage_return_lines`, `uses_crlf_throughout`, `write_text`), `fixes/frontmatter.py`, `fixes/whitespace.py` |
 | FMT-011 | Collapse runs of blank lines | Implemented | fix | `markdown.py` (`collapse_blank_lines`, `fence_mask`, `frontmatter_span`), `fixes/frontmatter.py`, `fixes/whitespace.py` |
 | FMT-012 | UTF-8 byte-order mark before the frontmatter | Implemented | fix | `check_formatting`, `text_io.py`, `fixes/frontmatter.py`, `fixes/whitespace.py`, `fixes/tags.py`, `fixes/timestamps.py` |
+| FMT-013 | Missing blank line before or after an ATX heading (MD022), opt-in via `formatting.heading_spacing` | Implemented | fix | `check_formatting`, `markdown.py` (`heading_spacing_issues`, `fix_heading_spacing`), `fixes/frontmatter.py`, `cli.py`, `schemas.py` (`DocsProjectFormatting`) |
 | CB-001 | Code fence without a language, or unclosed fence | Implemented | fix/report | `check_code_blocks`, `fixes/code_blocks.py`, `markdown.py` (`frontmatter_span`) |
 | IDX-001 | Document index missing, unlinked, or missing bucket headings | Implemented | report | `check_document_indexes` |
 | RD-001 | Paragraph outside the readability thresholds of the (sub-)project that owns the document | Implemented | report | `check_readability`, `_readability_config_for`, `_config_context_for_path`, `_config_ownership_roots` |
