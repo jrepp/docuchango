@@ -95,6 +95,8 @@ from docuchango.markdown import (
     blank_line_finding_message,
     blank_line_runs,
     frontmatter_span,
+    heading_spacing_finding_message,
+    heading_spacing_issues,
     mask_code,
     mdx_finding_message,
     mdx_tags,
@@ -474,6 +476,20 @@ class DocValidator:
                 return context.config.readability
             context = context.parent
         return self.project_config.readability if self.project_config else None
+
+    def _formatting_config_for(self, file_path: Path):
+        """Resolve the formatting settings that apply to one document.
+
+        Mirrors ``_readability_config_for``: the owning (sub-)project's
+        ``formatting`` block wins as a whole, inheriting from its parent up to
+        the root config when undeclared.
+        """
+        context = self._config_context_for_path(file_path)
+        while context is not None:
+            if "formatting" in context.config.model_fields_set:
+                return context.config.formatting
+            context = context.parent
+        return self.project_config.formatting if self.project_config else None
 
     def _repository_url_for(self, file_path: Path) -> str | None:
         """Resolve the ``project.repository_url`` that applies to one document.
@@ -1809,6 +1825,14 @@ class DocValidator:
                 for run in blank_line_runs(content):
                     for line_num in run.excess_lines:
                         doc.errors.append(blank_line_finding_message(line_num))
+
+                # FMT-013: opt-in blank lines before and after ATX headings (MD022).
+                formatting = self._formatting_config_for(doc.file_path)
+                if formatting and formatting.heading_spacing:
+                    for issue in heading_spacing_issues(content):
+                        message = heading_spacing_finding_message(issue)
+                        doc.errors.append(message)
+                        self.log(f"   ✗ {doc.file_path.name}: {message}")
 
             except Exception as e:
                 doc.errors.append(f"Error checking formatting: {e}")

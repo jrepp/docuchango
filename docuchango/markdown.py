@@ -46,6 +46,9 @@ FRONTMATTER_DELIMITER_RE = re.compile(r"-{3,}")
 #: optionally indented, optionally followed by an info string.
 FENCE_RE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")
 
+#: An ATX heading in column zero (``#`` .. ``######`` followed by whitespace or EOL).
+ATX_HEADING_RE = re.compile(r"^#{1,6}(?:[ \t]+.*|[ \t]*)$")
+
 
 def is_frontmatter_delimiter(line: str) -> bool:
     """Whether ``line`` closes a YAML frontmatter block.
@@ -261,6 +264,71 @@ def _scan_blank_lines(content: str) -> tuple[str, list[BlankLineRun]]:
     flush(run_start)
 
     return "\n".join(out), runs
+
+
+@dataclass(frozen=True)
+class HeadingSpacingIssue:
+    """One missing blank line before or after an ATX heading (MD022, FMT-013)."""
+
+    line_number: int
+    position: str  # "before" or "after"
+
+
+def heading_spacing_issues(content: str) -> list[HeadingSpacingIssue]:
+    """Every missing blank line before or after an ATX heading (FMT-013)."""
+    return _scan_heading_spacing(content)[1]
+
+
+def fix_heading_spacing(content: str) -> tuple[str, list[HeadingSpacingIssue]]:
+    """Insert missing blank lines before and after ATX headings (MD022, FMT-013).
+
+    Headings inside YAML frontmatter or fenced code blocks are ignored.
+    Consecutive headings receive a single blank line between them so the
+    rewrite is idempotent on the first pass.
+    """
+    fixed, issues = _scan_heading_spacing(content)
+    if not issues:
+        return content, []
+    return fixed, issues
+
+
+def heading_spacing_finding_message(issue: HeadingSpacingIssue) -> str:
+    """The FMT-013 message the validator reports for one heading spacing issue."""
+    return f"FMT-013: Line {issue.line_number}: Missing blank line {issue.position} heading"
+
+
+def heading_spacing_fix_message(issue: HeadingSpacingIssue) -> str:
+    """The FMT-013 message a fixer reports after adding one blank line around a heading."""
+    return f"FMT-013: Added blank line {issue.position} heading at line {issue.line_number}"
+
+
+def _scan_heading_spacing(content: str) -> tuple[str, list[HeadingSpacingIssue]]:
+    """Find missing blank lines around ATX headings and build the repaired text."""
+    lines = content.split("\n")
+    body_start = frontmatter_span(lines)
+    mask = fence_mask(lines[body_start:])
+
+    out: list[str] = list(lines[:body_start])
+    issues: list[HeadingSpacingIssue] = []
+
+    for index in range(body_start, len(lines)):
+        line = lines[index]
+        is_heading = not mask[index - body_start] and ATX_HEADING_RE.match(line) is not None
+        if not is_heading:
+            out.append(line)
+            continue
+
+        if out and out[-1].strip() != "":
+            issues.append(HeadingSpacingIssue(line_number=index + 1, position="before"))
+            out.append("")
+
+        out.append(line)
+
+        if index + 1 < len(lines) and lines[index + 1].strip() != "":
+            issues.append(HeadingSpacingIssue(line_number=index + 1, position="after"))
+            out.append("")
+
+    return "\n".join(out), issues
 
 
 def mask_code(content: str, strip_frontmatter: bool = False) -> list[str]:

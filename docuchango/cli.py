@@ -243,6 +243,50 @@ def _discover_require_frontmatter(root: Path) -> dict[Path, bool]:
     return {file_path: req_fm for file_path, (_, req_fm) in requirements.items()}
 
 
+def _discover_heading_spacing(root: Path) -> dict[Path, bool]:
+    """Map each discovered file to its effective ``formatting.heading_spacing`` flag (FMT-013)."""
+    configs = _iter_docs_project_configs(root)
+    if not configs:
+        return {}
+
+    root_heading_spacing = configs[0][0].formatting.heading_spacing
+    requirements: dict[Path, tuple[int, bool]] = {}
+    for config, config_path, _ in configs:
+        if not config.structure:
+            continue
+        enabled = config.formatting.heading_spacing if "formatting" in config.model_fields_set else root_heading_spacing
+        config_base = config_path.parent
+        allow_external_paths = config.security.allow_external_paths
+        structure = config.structure
+        roots = structure.effective_docs_roots()
+
+        folders = (
+            [folder for cfg in structure.doc_types.values() for folder in cfg.folders]
+            if structure.doc_types
+            else list(structure.legacy_folder_schemas())
+        )
+        for root_rel in roots:
+            root_path = resolve_config_path(config_base, root_rel, config_base, allow_external_paths)
+            if not root_path:
+                continue
+            for folder in folders:
+                folder_path = resolve_config_path(
+                    root_path,
+                    structure.folder_under_root(root_rel, folder),
+                    root_path,
+                    allow_external_paths,
+                )
+                if not folder_path or not folder_path.exists():
+                    continue
+                depth = len(folder_path.parts)
+                for file_path in folder_path.rglob("*.md"):
+                    prev = requirements.get(file_path)
+                    if prev is None or depth > prev[0]:
+                        requirements[file_path] = (depth, enabled)
+
+    return {file_path: enabled for file_path, (_, enabled) in requirements.items()}
+
+
 def _repository_urls_from_claims(
     claims: dict[Path, list[tuple[str | None, str, str | None]]],
 ) -> dict[Path, str | None]:
@@ -446,6 +490,7 @@ def validate(
     doc_claims = _discover_doc_claims(repo_root)
     doc_schemas = _schemas_from_claims(doc_claims)
     doc_require_frontmatter = _discover_require_frontmatter(repo_root)
+    doc_heading_spacing = _discover_heading_spacing(repo_root)
     # FM-010: the project ID of the config that governs each file, and None
     # when no single config does, which keeps the placeholder fix from
     # guessing.
@@ -483,6 +528,7 @@ def validate(
                     schema=doc_schemas.get(file_path),
                     project_id=doc_project_ids.get(file_path),
                     require_frontmatter=doc_require_frontmatter.get(file_path, True),
+                    enforce_heading_spacing=doc_heading_spacing.get(file_path, False),
                 )
                 if changed and messages:
                     for msg in messages:

@@ -435,6 +435,20 @@ class DocsProjectReadability(BaseModel):
         )
 
 
+class DocsProjectFormatting(BaseModel):
+    """Strict Markdown formatting rules in docs-project.yaml (opt-in)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    heading_spacing: bool = Field(
+        default=False,
+        description=(
+            "Require and autofix blank lines before and after ATX headings (MD022, FMT-013). "
+            "Defaults to false to preserve existing repositories."
+        ),
+    )
+
+
 class DocsProjectSecurity(BaseModel):
     """Security controls for docs-project.yaml path resolution."""
 
@@ -554,6 +568,10 @@ class DocsProjectConfig(BaseModel):
     readability: DocsProjectReadability = Field(
         default_factory=DocsProjectReadability,
         description="Readability analysis configuration and thresholds",
+    )
+    formatting: DocsProjectFormatting = Field(
+        default_factory=DocsProjectFormatting,
+        description="Opt-in strict Markdown formatting rules and autofixes",
     )
     security: DocsProjectSecurity = Field(
         default_factory=DocsProjectSecurity,

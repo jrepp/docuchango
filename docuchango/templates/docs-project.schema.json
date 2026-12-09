@@ -217,6 +217,17 @@
         "dale_chall_max": {"type": ["number", "null"], "default": 9.0},
         "min_paragraph_length": {"type": "integer", "default": 100}
       }
+    },
+    "formatting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heading_spacing": {
+          "type": "boolean",
+          "default": false,
+          "description": "Require and autofix blank lines before and after ATX headings (MD022, FMT-013)."
+        }
+      }
     }
   }
 }
