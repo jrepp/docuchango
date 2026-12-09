@@ -2,6 +2,24 @@
 
 <!-- version list -->
 
+## v1.21.0-rc.4 (2026-12-09)
+
+### Documentation
+
+- **rfc-003**: Register FMT-013 heading spacing finding
+  ([`b6ae8e6`](https://github.com/jrepp/docuchango/commit/b6ae8e6af12284e7a080b5d9aa4ebb58caad6439))
+
+### Features
+
+- **validate**: Add opt-in strict heading spacing check and autofix (FMT-013)
+  ([`64ab45e`](https://github.com/jrepp/docuchango/commit/64ab45e6818035325f2b8bbdc590d5d9908e1db4))
+
+### Testing
+
+- **findings**: Add FMT-013-heading-spacing acceptance fixture
+  ([`5b59fd8`](https://github.com/jrepp/docuchango/commit/5b59fd81600d67a6281be9bae846f38c38e74479))
+
+
 ## v1.21.0-rc.3 (2026-12-09)
 
 ### Bug Fixes
