@@ -18,7 +18,14 @@ import frontmatter
 from docuchango.fixes.tags import normalize_tag
 from docuchango.fixes.whitespace import ensure_required_fields, normalize_empty_values, trim_string_values
 from docuchango.fixes.yaml_utils import dumps as frontmatter_dumps
-from docuchango.markdown import blank_line_fix_message, collapse_blank_lines, frontmatter_body_bounds
+from docuchango.markdown import (
+    HeadingSpacingIssue,
+    blank_line_fix_message,
+    collapse_blank_lines,
+    fix_heading_spacing,
+    frontmatter_body_bounds,
+    heading_spacing_fix_message,
+)
 from docuchango.text_io import (
     FMT_012_FIX_MESSAGE,
     carriage_return_lines,
@@ -636,6 +643,7 @@ def fix_frontmatter_metadata(
     schema: str | None = None,
     project_id: str | None = None,
     require_frontmatter: bool = True,
+    enforce_heading_spacing: bool = False,
 ) -> tuple[bool, list[str]]:
     """Apply frontmatter metadata fixes with a single parse/write pass.
 
@@ -661,6 +669,11 @@ def fix_frontmatter_metadata(
     # both the re-serialized and the verbatim write below carry the repair.
     content, blank_runs = collapse_blank_lines(content)
 
+    # FMT-013: opt-in blank lines before and after ATX headings (MD022).
+    heading_issues: list[HeadingSpacingIssue] = []
+    if enforce_heading_spacing:
+        content, heading_issues = fix_heading_spacing(content)
+
     try:
         post = frontmatter.loads(content)
     except Exception as e:
@@ -677,11 +690,12 @@ def fix_frontmatter_metadata(
         messages.append(line_ending_fix_message(crlf_findings))
 
     messages.extend(blank_line_fix_message(run) for run in blank_runs)
+    messages.extend(heading_spacing_fix_message(issue) for issue in heading_issues)
 
-    # A BOM, a carriage return or a collapsed blank-line run is repaired by
-    # rewriting the file at all, because `content` is already BOM-free,
-    # universal-newline normalized and collapsed.
-    rewrite_only = bom_removed or bool(crlf_findings) or bool(blank_runs)
+    # A BOM, a carriage return, a collapsed blank-line run or a heading spacing
+    # repair is applied by rewriting the file at all, because `content` is
+    # already normalized.
+    rewrite_only = bom_removed or bool(crlf_findings) or bool(blank_runs) or bool(heading_issues)
 
     if not post.metadata:
         if not require_frontmatter and resolve_doc_type(file_path, schema) == "generic":

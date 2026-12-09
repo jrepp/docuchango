@@ -1,0 +1,17 @@
+summary: >-
+  An ADR with formatting.heading_spacing enabled that omits blank lines before
+  and after ATX headings. A dry run reports each missing blank line as FMT-013;
+  a fixing run inserts them and leaves # comments inside code fences untouched.
+messages:
+  - "FMT-013: Line 12: Missing blank line after heading"
+  - "FMT-013: Line 14: Missing blank line before heading"
+  - "FMT-013: Line 14: Missing blank line after heading"
+fixed: true
+fix_messages:
+  - "FMT-013: Added blank line after heading at line 12"
+  - "FMT-013: Added blank line before heading at line 14"
+  - "FMT-013: Added blank line after heading at line 14"
+forbidden:
+  - "Line 18: Missing blank line"
+dry_run_exit_code: 1
+exit_code: 0
